@@ -1,12 +1,14 @@
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace TeamNest.Models.Entities;
 
-public class Project
+[Table("Projects")]
+public class Project : ITenantEntity, ISoftDelete
 {
     public int Id { get; set; }
 
-    // Tenant column: every query must filter by this
+    // Tenant column: the generic repository filters every query by this
     public int OrganizationId { get; set; }
     public Organization? Organization { get; set; }
 

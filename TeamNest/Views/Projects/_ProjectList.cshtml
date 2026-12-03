@@ -21,6 +21,7 @@ else
                     <tr>
                         <th scope="col">Project</th>
                         <th scope="col">Status</th>
+                        <th scope="col">Progress</th>
                         <th scope="col">Due</th>
                         <th scope="col">Created by</th>
                         @if (canManage)
@@ -34,13 +35,19 @@ else
                     {
                         <tr id="project-row-@project.Id">
                             <td>
-                                <div class="fw-semibold">@project.Name</div>
+                                <a class="fw-semibold project-link" asp-controller="Tasks" asp-action="Board" asp-route-id="@project.Id">@project.Name</a>
                                 @if (!string.IsNullOrWhiteSpace(project.Description))
                                 {
                                     <div class="text-soft small text-truncate project-desc">@project.Description</div>
                                 }
                             </td>
                             <td><project-status value="@project.Status" /></td>
+                            <td>
+                                <div class="progress-mini" title="@project.DoneCount of @project.TaskCount tasks done">
+                                    <div class="progress-mini-bar"><span style="width: @(project.ProgressPercent)%"></span></div>
+                                    <span class="small text-soft">@project.DoneCount/@project.TaskCount</span>
+                                </div>
+                            </td>
                             <td class="text-nowrap">
                                 @if (project.DueDate.HasValue)
                                 {

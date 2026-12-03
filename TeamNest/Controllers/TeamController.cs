@@ -11,18 +11,20 @@ namespace TeamNest.Controllers;
 public class TeamController : Controller
 {
     private readonly IOrganizationRepository _organizations;
+    private readonly IWorkspaceCache _cache;
     private readonly ICurrentUserService _currentUser;
 
-    public TeamController(IOrganizationRepository organizations, ICurrentUserService currentUser)
+    public TeamController(IOrganizationRepository organizations, IWorkspaceCache cache, ICurrentUserService currentUser)
     {
         _organizations = organizations;
+        _cache = cache;
         _currentUser = currentUser;
     }
 
     // GET: /Team
     public async Task<IActionResult> Index()
     {
-        var organization = await _organizations.GetByIdAsync(_currentUser.OrganizationId);
+        var organization = await _cache.GetOrganizationAsync(_currentUser.OrganizationId);
         if (organization is null)
         {
             return NotFound();
@@ -32,7 +34,7 @@ public class TeamController : Controller
         {
             OrganizationName = organization.Name,
             InviteCode = organization.InviteCode,
-            Members = await _organizations.GetMembersAsync(organization.Id)
+            Members = await _cache.GetMembersAsync(organization.Id)
         };
 
         return View(model);
@@ -45,6 +47,7 @@ public class TeamController : Controller
     {
         var newCode = await _organizations.GenerateUniqueInviteCodeAsync();
         await _organizations.UpdateInviteCodeAsync(_currentUser.OrganizationId, newCode);
+        _cache.RemoveOrganization(_currentUser.OrganizationId);   // cached copy has the old code
 
         return Json(new { success = true, code = newCode, message = "New invite code created. The old one no longer works." });
     }

@@ -1,11 +1,13 @@
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 using Microsoft.EntityFrameworkCore;
 
 namespace TeamNest.Models.Entities;
 
 /// <summary>A company or team using TeamNest. Each organization is one "tenant".</summary>
+[Table("Organizations")]
 [Index(nameof(InviteCode), IsUnique = true)]
-public class Organization
+public class Organization : IEntity
 {
     public int Id { get; set; }
 

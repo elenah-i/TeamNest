@@ -1,4 +1,5 @@
 @* APP LAYOUT: sidebar + top bar for signed-in pages. Nested inside _Layout. *@
+@inject ICurrentUserService CurrentUser
 @{
     Layout = "_Layout";
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
@@ -6,9 +7,16 @@
 
 @functions {
     // Highlights the sidebar link for the page we're on
-    string ActiveClass(string? current, string controller) =>
-        string.Equals(current, controller, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+    string ActiveClass(string? current, params string[] controllers) =>
+        controllers.Any(c => string.Equals(current, c, StringComparison.OrdinalIgnoreCase)) ? "active" : "";
 }
+
+@* Values the JavaScript needs (SignalR hub address, the bell's refresh URL, who I am) *@
+<div id="appConfig" hidden
+     data-hub-url="@Url.Content("~/hubs/notifications")"
+     data-bell-url="@Url.Action("Bell", "Notifications")"
+     data-mark-read-url="@Url.Action("MarkAllRead", "Notifications")"
+     data-user-id="@CurrentUser.UserId"></div>
 
 <div class="app-shell">
     <aside class="offcanvas-lg offcanvas-start app-sidebar" tabindex="-1" id="appSidebar" aria-labelledby="appSidebarLabel">
@@ -24,23 +32,23 @@
                 <span class="brand-mark"><i class="bi bi-kanban"></i></span> TeamNest
             </a>
 
-            @* ViewComponent: renders Views/Shared/Components/WorkspaceSummary/Default.cshtml *@
+            @* ViewComponent (cached organization name) *@
             <vc:workspace-summary></vc:workspace-summary>
 
             <nav class="app-nav" aria-label="Workspace">
                 <a class="@ActiveClass(currentController, "Dashboard")" asp-controller="Dashboard" asp-action="Index">
                     <i class="bi bi-grid-1x2"></i> Dashboard
                 </a>
-                <a class="@ActiveClass(currentController, "Projects")" asp-controller="Projects" asp-action="Index">
+                <a class="@ActiveClass(currentController, "Projects", "Tasks")" asp-controller="Projects" asp-action="Index">
                     <i class="bi bi-folder2"></i> Projects
                 </a>
                 <a class="@ActiveClass(currentController, "Team")" asp-controller="Team" asp-action="Index">
                     <i class="bi bi-people"></i> Team
                 </a>
-                <span class="app-nav-soon" title="Coming in the next part of the project">
-                    <i class="bi bi-kanban"></i> Task board <small>Soon</small>
-                </span>
             </nav>
+
+            @* ViewComponent (boards opened recently, stored in Session) *@
+            <vc:recent-projects></vc:recent-projects>
 
             <form asp-controller="Account" asp-action="Logout" method="post" class="mt-auto pt-4">
                 <button type="submit" class="btn btn-quiet w-100">
@@ -51,12 +59,18 @@
     </aside>
 
     <div class="app-main">
-        <header class="app-topbar d-lg-none">
-            <button class="btn btn-quiet" type="button" data-bs-toggle="offcanvas" data-bs-target="#appSidebar"
+        <header class="app-topbar">
+            <button class="btn btn-quiet d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#appSidebar"
                     aria-controls="appSidebar" aria-label="Open menu">
                 <i class="bi bi-list"></i>
             </button>
-            <span class="brand"><span class="brand-mark"><i class="bi bi-kanban"></i></span> TeamNest</span>
+            <span class="brand d-lg-none"><span class="brand-mark"><i class="bi bi-kanban"></i></span> TeamNest</span>
+
+            <div class="ms-auto d-flex align-items-center gap-2">
+                <span class="live-dot" id="liveStatus" title="Connecting to live updates…" aria-hidden="true"></span>
+                @* ViewComponent (unread notifications) *@
+                <vc:notification-bell></vc:notification-bell>
+            </div>
         </header>
 
         <main class="app-content">
@@ -66,5 +80,8 @@
 </div>
 
 @section Scripts {
+    @* SignalR client, then our connection code, then the page's own scripts *@
+    <script src="https://cdn.jsdelivr.net/npm/@@microsoft/signalr@8.0.7/dist/browser/signalr.min.js"></script>
+    <script src="~/js/notifications.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 }

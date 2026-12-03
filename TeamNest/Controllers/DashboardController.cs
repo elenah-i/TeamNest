@@ -9,16 +9,16 @@ namespace TeamNest.Controllers;
 [Authorize] // only signed-in users
 public class DashboardController : Controller
 {
-    private readonly IOrganizationRepository _organizations;
+    private readonly IWorkspaceCache _cache;
     private readonly IProjectRepository _projects;
     private readonly ICurrentUserService _currentUser;
 
     public DashboardController(
-        IOrganizationRepository organizations,
+        IWorkspaceCache cache,
         IProjectRepository projects,
         ICurrentUserService currentUser)
     {
-        _organizations = organizations;
+        _cache = cache;
         _projects = projects;
         _currentUser = currentUser;
     }
@@ -26,7 +26,7 @@ public class DashboardController : Controller
     public async Task<IActionResult> Index()
     {
         var organizationId = _currentUser.OrganizationId;
-        var organization = await _organizations.GetByIdAsync(organizationId);
+        var organization = await _cache.GetOrganizationAsync(organizationId);   // in-memory cache
 
         if (organization is null)
         {
@@ -39,7 +39,7 @@ public class DashboardController : Controller
             OrganizationName = organization.Name,
             InviteCode = organization.InviteCode,
             Role = _currentUser.Role,
-            Stats = await _organizations.GetStatsAsync(organizationId),
+            Stats = await _cache.GetStatsAsync(organizationId),
             RecentProjects = await _projects.GetRecentAsync(5)
         };
 

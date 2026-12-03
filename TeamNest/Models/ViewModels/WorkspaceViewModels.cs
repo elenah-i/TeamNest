@@ -12,6 +12,12 @@ public class DashboardViewModel
     public IEnumerable<ProjectListItem> RecentProjects { get; set; } = Enumerable.Empty<ProjectListItem>();
 }
 
+public class NotificationBellViewModel
+{
+    public int UnreadCount { get; set; }
+    public IEnumerable<TeamNest.Models.Entities.Notification> Items { get; set; } = Enumerable.Empty<TeamNest.Models.Entities.Notification>();
+}
+
 public class TeamViewModel
 {
     public string OrganizationName { get; set; } = string.Empty;

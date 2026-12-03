@@ -1,0 +1,39 @@
+@* The four board columns. Rendered inside Board.cshtml and returned alone by Tasks/Columns for AJAX refreshes. *@
+@model BoardViewModel
+@{
+    // Pass permission info to each card without changing the card's model
+    ViewData["CanManage"] = Model.CanManage;
+    ViewData["CurrentUserId"] = Model.CurrentUserId;
+}
+
+
+<div class="board-columns" data-total="@Model.TotalTasks" data-done="@Model.DoneTasks">
+    @foreach (var column in Model.Columns)
+    {
+        <section class="board-column status-col-@((int)column.Status)" aria-labelledby="col-title-@((int)column.Status)">
+            <header class="board-column-header">
+                <h2 id="col-title-@((int)column.Status)">@column.Title</h2>
+                <span class="column-count" aria-label="@column.Tasks.Count tasks">@column.Tasks.Count</span>
+            </header>
+
+            <div class="task-list" data-status="@((int)column.Status)">
+                @foreach (var task in column.Tasks)
+                {
+                    <partial name="_TaskCard" model="task" />
+                }
+            </div>
+
+            @if (Model.CanManage)
+            {
+                <button type="button" class="add-task-button"
+                        data-task-form-url="@Url.Action("Create", "Tasks", new { projectId = Model.ProjectId, status = column.Status })">
+                    <i class="bi bi-plus"></i> Add task
+                </button>
+            }
+            else if (!column.Tasks.Any())
+            {
+                <p class="column-empty">No tasks</p>
+            }
+        </section>
+    }
+</div>

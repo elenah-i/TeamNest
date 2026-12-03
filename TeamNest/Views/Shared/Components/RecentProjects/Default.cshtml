@@ -1,0 +1,14 @@
+@model IReadOnlyList<RecentProject>
+
+@if (Model.Any())
+{
+    <div class="recent-projects">
+        <p class="sidebar-label">Recently opened</p>
+        @foreach (var project in Model)
+        {
+            <a asp-controller="Tasks" asp-action="Board" asp-route-id="@project.Id" class="text-truncate">
+                <i class="bi bi-kanban" aria-hidden="true"></i> @project.Name
+            </a>
+        }
+    </div>
+}

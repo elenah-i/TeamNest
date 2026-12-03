@@ -6,6 +6,7 @@ using TeamNest.Models;
 using TeamNest.Models.Entities;
 using TeamNest.Models.ViewModels;
 using TeamNest.Repositories;
+using TeamNest.Services;
 
 namespace TeamNest.Controllers;
 
@@ -14,6 +15,7 @@ public class AccountController : Controller
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly SignInManager<ApplicationUser> _signInManager;
     private readonly IOrganizationRepository _organizations;
+    private readonly IWorkspaceCache _cache;
     private readonly ILogger<AccountController> _logger;
 
     // Dependency Injection: ASP.NET Core passes these in automatically
@@ -21,11 +23,13 @@ public class AccountController : Controller
         UserManager<ApplicationUser> userManager,
         SignInManager<ApplicationUser> signInManager,
         IOrganizationRepository organizations,
+        IWorkspaceCache cache,
         ILogger<AccountController> logger)
     {
         _userManager = userManager;
         _signInManager = signInManager;
         _organizations = organizations;
+        _cache = cache;
         _logger = logger;
     }
 
@@ -57,6 +61,9 @@ public class AccountController : Controller
         if (result.Succeeded)
         {
             _logger.LogInformation("User {Email} logged in.", model.Email);
+
+            // Start with an empty session so nothing from a previous user on this browser carries over
+            HttpContext.Session.Clear();
 
             // Only redirect to pages on our own site (prevents "open redirect" attacks)
             if (!string.IsNullOrEmpty(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
@@ -151,6 +158,11 @@ public class AccountController : Controller
 
         await _userManager.AddToRoleAsync(user, role);
         await _signInManager.SignInAsync(user, isPersistent: false);
+        HttpContext.Session.Clear();
+
+        // The team list and member count changed for this organization
+        _cache.RemoveMembers(organizationId);
+        _cache.RemoveStats(organizationId);
 
         _logger.LogInformation("New user {Email} registered as {Role}.", model.Email, role);
 
@@ -182,6 +194,7 @@ public class AccountController : Controller
     public async Task<IActionResult> Logout()
     {
         await _signInManager.SignOutAsync();
+        HttpContext.Session.Clear();
         return RedirectToAction("Index", "Home");
     }
 

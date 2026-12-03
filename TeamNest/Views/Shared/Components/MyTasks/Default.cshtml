@@ -1,0 +1,38 @@
+@model IEnumerable<MyTaskDto>
+
+<section class="panel">
+    <div class="panel-header">
+        <h2>My tasks</h2>
+        <span class="text-soft small">Not done yet</span>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="empty-state py-4">
+            <i class="bi bi-check2-circle"></i>
+            <p class="mb-0">Nothing assigned to you right now.</p>
+        </div>
+    }
+    else
+    {
+        <ul class="recent-list">
+            @foreach (var task in Model)
+            {
+                <li>
+                    <div class="min-w-0">
+                        <a class="fw-semibold d-block text-truncate task-link" asp-controller="Tasks" asp-action="Board" asp-route-id="@task.ProjectId">@task.Title</a>
+                        <div class="text-soft small text-truncate">
+                            @task.ProjectName · @task.Status.GetDisplayName()
+                        </div>
+                    </div>
+                    @if (task.DueDate.HasValue)
+                    {
+                        <span class="due @(task.IsOverdue ? "due-overdue" : "")">
+                            @(task.IsOverdue ? "Overdue · " : "")@task.DueDate.Value.ToString("MMM d")
+                        </span>
+                    }
+                </li>
+            }
+        </ul>
+    }
+</section>

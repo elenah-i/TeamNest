@@ -2,10 +2,12 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TeamNest.Data;
+using TeamNest.Hubs;
 using TeamNest.Identity;
 using TeamNest.Models;
 using TeamNest.Models.Entities;
 using TeamNest.Repositories;
+using TeamNest.Repositories.Generic;
 using TeamNest.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -73,8 +75,35 @@ builder.Services.AddAntiforgery(options => options.HeaderName = "RequestVerifica
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<ISqlConnectionFactory>(new SqlConnectionFactory(connectionString));
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
+
+// Generic repository: one registration covers IRepository<Project>, IRepository<TaskItem>, ...
+builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
+
+// Specific repositories (inherit from Repository<T> and add their own queries)
 builder.Services.AddScoped<IOrganizationRepository, OrganizationRepository>();
 builder.Services.AddScoped<IProjectRepository, ProjectRepository>();
+builder.Services.AddScoped<ITaskRepository, TaskRepository>();
+builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
+
+// ---------------------------------------------------------------
+// 5. In-memory cache, Session and SignalR
+// ---------------------------------------------------------------
+builder.Services.AddMemoryCache();
+builder.Services.AddScoped<IWorkspaceCache, WorkspaceCache>();
+
+// Session stores its data in a cache on the server; the browser only holds a session cookie
+builder.Services.AddDistributedMemoryCache();
+builder.Services.AddSession(options =>
+{
+    options.IdleTimeout = TimeSpan.FromMinutes(30);
+    options.Cookie.Name = ".TeamNest.Session";
+    options.Cookie.HttpOnly = true;     // JavaScript can't read it
+    options.Cookie.IsEssential = true;  // needed for the app to work
+});
+builder.Services.AddScoped<IRecentProjectsService, RecentProjectsService>();
+
+builder.Services.AddSignalR();
+builder.Services.AddScoped<INotificationService, NotificationService>();
 
 builder.Services.AddControllersWithViews(options =>
 {
@@ -88,7 +117,7 @@ var app = builder.Build();
 await DbSeeder.SeedRolesAsync(app.Services);
 
 // ---------------------------------------------------------------
-// 5. HTTP request pipeline (middleware order matters!)
+// 6. HTTP request pipeline (middleware order matters!)
 // ---------------------------------------------------------------
 if (!app.Environment.IsDevelopment())
 {
@@ -105,8 +134,13 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
+app.UseSession();   // after routing and auth, before the endpoints that use HttpContext.Session
+
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");
+
+// SignalR endpoint that the browser connects to
+app.MapHub<NotificationHub>("/hubs/notifications");
 
 app.Run();

@@ -1,0 +1,40 @@
+@model TaskCardDto
+@{
+    var canManage = ViewData["CanManage"] as bool? ?? false;
+    var currentUserId = ViewData["CurrentUserId"] as string;
+    var canMove = canManage || Model.AssigneeId == currentUserId;
+}
+
+<article class="task-card prio-@Model.Priority.ToString().ToLowerInvariant() @(canMove ? "" : "locked") @(Model.Status == TaskItemStatus.Done ? "is-done" : "")"
+         data-task-id="@Model.Id" aria-label="@Model.Title">
+    <div class="task-card-top">
+        <h3 class="task-title">@Model.Title</h3>
+        @if (canManage)
+        {
+            <button type="button" class="task-edit" data-task-form-url="@Url.Action("Edit", "Tasks", new { id = Model.Id })"
+                    aria-label="Edit task: @Model.Title">
+                <i class="bi bi-pencil"></i>
+            </button>
+        }
+    </div>
+
+    <div class="task-card-meta">
+        <span class="prio-label">@Model.Priority</span>
+        @if (Model.DueDate.HasValue)
+        {
+            <span class="due @(Model.IsOverdue ? "due-overdue" : "")">
+                <i class="bi bi-calendar3" aria-hidden="true"></i>
+                @Model.DueDate.Value.ToString("MMM d")
+                @if (Model.IsOverdue) { <span class="visually-hidden">(overdue)</span> }
+            </span>
+        }
+        @if (Model.AssigneeName is not null)
+        {
+            <span class="avatar ms-auto" title="@Model.AssigneeName" aria-label="Assigned to @Model.AssigneeName">@Model.AssigneeInitials</span>
+        }
+        else
+        {
+            <span class="avatar avatar-empty ms-auto" title="Unassigned" aria-label="Unassigned"><i class="bi bi-person"></i></span>
+        }
+    </div>
+</article>

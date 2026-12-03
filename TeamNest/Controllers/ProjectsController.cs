@@ -13,11 +13,19 @@ public class ProjectsController : Controller
 {
     private readonly IProjectRepository _projects;
     private readonly ICurrentUserService _currentUser;
+    private readonly IWorkspaceCache _cache;
+    private readonly IRecentProjectsService _recentProjects;
 
-    public ProjectsController(IProjectRepository projects, ICurrentUserService currentUser)
+    public ProjectsController(
+        IProjectRepository projects,
+        ICurrentUserService currentUser,
+        IWorkspaceCache cache,
+        IRecentProjectsService recentProjects)
     {
         _projects = projects;
         _currentUser = currentUser;
+        _cache = cache;
+        _recentProjects = recentProjects;
     }
 
     // GET: /Projects
@@ -64,7 +72,8 @@ public class ProjectsController : Controller
             CreatedAt = DateTime.UtcNow
         };
 
-        var id = await _projects.CreateAsync(project);
+        var id = await _projects.AddAsync(project);   // from the generic repository
+        _cache.RemoveStats(_currentUser.OrganizationId);
 
         return Json(new { success = true, id, message = $"Project \"{project.Name}\" created." });
     }
@@ -104,20 +113,22 @@ public class ProjectsController : Controller
             return View(model);
         }
 
-        var updated = await _projects.UpdateAsync(new Project
-        {
-            Id = id,
-            Name = model.Name.Trim(),
-            Description = model.Description?.Trim(),
-            Status = model.Status,
-            StartDate = model.StartDate,
-            DueDate = model.DueDate
-        });
-
-        if (!updated)
+        // Load → change → save, so columns we don't edit (like CreatedByUserId) keep their values
+        var project = await _projects.GetByIdAsync(id);
+        if (project is null)
         {
             return NotFound();
         }
+
+        project.Name = model.Name.Trim();
+        project.Description = model.Description?.Trim();
+        project.Status = model.Status;
+        project.StartDate = model.StartDate;
+        project.DueDate = model.DueDate;
+
+        await _projects.UpdateAsync(project);
+        _cache.RemoveStats(_currentUser.OrganizationId);
+        _recentProjects.Remove(id);   // name may have changed; it's re-added when the board opens
 
         TempData["Toast"] = "Changes saved.";
         return RedirectToAction(nameof(Index));
@@ -128,12 +139,16 @@ public class ProjectsController : Controller
     [Authorize(Policy = AppPolicies.CanManageProjects)]
     public async Task<IActionResult> Delete(int id)
     {
-        var deleted = await _projects.SoftDeleteAsync(id);
+        // Project implements ISoftDelete, so the generic DeleteAsync only hides it
+        var deleted = await _projects.DeleteAsync(id);
 
         if (!deleted)
         {
             return NotFound(new { success = false, message = "That project no longer exists." });
         }
+
+        _cache.RemoveStats(_currentUser.OrganizationId);
+        _recentProjects.Remove(id);
 
         return Json(new { success = true, message = "Project deleted." });
     }

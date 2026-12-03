@@ -1,37 +1,34 @@
 using Microsoft.AspNetCore.Mvc;
 using TeamNest.Models.ViewModels;
-using TeamNest.Repositories;
 using TeamNest.Services;
 
 namespace TeamNest.ViewComponents;
 
 /// <summary>
-/// A ViewComponent is like a mini controller + view for a piece of a page.
-/// This one renders the workspace name and user card in the sidebar on every app page.
+/// Sidebar card with the workspace name and the signed-in user.
+/// Shown on every app page, so it reads the organization from the in-memory cache.
 /// Used in _AppLayout.cshtml with: &lt;vc:workspace-summary /&gt;
 /// </summary>
 public class WorkspaceSummaryViewComponent : ViewComponent
 {
-    private readonly IOrganizationRepository _organizations;
+    private readonly IWorkspaceCache _cache;
     private readonly ICurrentUserService _currentUser;
 
-    public WorkspaceSummaryViewComponent(IOrganizationRepository organizations, ICurrentUserService currentUser)
+    public WorkspaceSummaryViewComponent(IWorkspaceCache cache, ICurrentUserService currentUser)
     {
-        _organizations = organizations;
+        _cache = cache;
         _currentUser = currentUser;
     }
 
     public async Task<IViewComponentResult> InvokeAsync()
     {
-        var organization = await _organizations.GetByIdAsync(_currentUser.OrganizationId);
+        var organization = await _cache.GetOrganizationAsync(_currentUser.OrganizationId);
 
-        var model = new WorkspaceSummaryViewModel
+        return View(new WorkspaceSummaryViewModel
         {
             OrganizationName = organization?.Name ?? "Workspace",
             FullName = _currentUser.FullName,
             Role = _currentUser.Role
-        };
-
-        return View(model);
+        });
     }
 }

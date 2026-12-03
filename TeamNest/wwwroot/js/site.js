@@ -13,12 +13,13 @@ window.TeamNest = (() => {
    * AJAX POST that sends the anti-forgery token in a header and returns parsed JSON.
    * Throws an Error with a readable message when the server says no.
    */
-  async function post(url, body = null) {
+  async function post(url, body = null, extraHeaders = {}) {
     const response = await fetch(url, {
       method: 'POST',
       headers: {
         'RequestVerificationToken': antiForgeryToken(),
-        'X-Requested-With': 'XMLHttpRequest'
+        'X-Requested-With': 'XMLHttpRequest',
+        ...extraHeaders
       },
       body
     });
@@ -28,6 +29,11 @@ window.TeamNest = (() => {
       throw new Error(data.message || 'The request failed. Refresh the page and try again.');
     }
     return data;
+  }
+
+  /** Same as post(), but sends a JavaScript object as JSON (read with [FromBody] in the controller). */
+  function postJson(url, data) {
+    return post(url, JSON.stringify(data), { 'Content-Type': 'application/json' });
   }
 
   /** Shows a small message in the bottom-right corner. type: 'success' | 'error' */
@@ -85,5 +91,5 @@ window.TeamNest = (() => {
     });
   });
 
-  return { post, toast, antiForgeryToken };
+  return { post, postJson, toast, antiForgeryToken };
 })();

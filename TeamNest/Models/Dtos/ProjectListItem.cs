@@ -14,6 +14,11 @@ public class ProjectListItem
     public DateTime CreatedAt { get; set; }
     public string? CreatedByName { get; set; }
 
+    public int TaskCount { get; set; }
+    public int DoneCount { get; set; }
+
+    public int ProgressPercent => TaskCount == 0 ? 0 : (int)Math.Round(DoneCount * 100.0 / TaskCount);
+
     public bool IsOverdue =>
         DueDate.HasValue && DueDate.Value.Date < DateTime.Today && Status != ProjectStatus.Completed;
 }

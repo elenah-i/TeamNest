@@ -1,0 +1,42 @@
+@model NotificationBellViewModel
+
+<div class="dropdown" id="notificationBell">
+    <button class="btn btn-icon bell-button" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside"
+            aria-expanded="false"
+            aria-label="Notifications@(Model.UnreadCount > 0 ? $", {Model.UnreadCount} unread" : "")">
+        <i class="bi bi-bell"></i>
+        @if (Model.UnreadCount > 0)
+        {
+            <span class="bell-count">@(Model.UnreadCount > 9 ? "9+" : Model.UnreadCount.ToString())</span>
+        }
+    </button>
+
+    <div class="dropdown-menu dropdown-menu-end notif-menu">
+        <div class="notif-header">
+            <span class="fw-semibold">Notifications</span>
+            @if (Model.UnreadCount > 0)
+            {
+                <button type="button" class="btn btn-link btn-sm p-0" data-mark-all-read>Mark all as read</button>
+            }
+        </div>
+
+        @if (!Model.Items.Any())
+        {
+            <p class="notif-empty">You're all caught up.</p>
+        }
+        else
+        {
+            <ul class="notif-list">
+                @foreach (var item in Model.Items)
+                {
+                    <li>
+                        <a class="notif-item @(item.IsRead ? "" : "unread")" href="@(item.Link ?? "#")">
+                            <span class="notif-text">@item.Message</span>
+                            <time class="notif-time" datetime="@item.CreatedAt.ToString("o")">@DisplayHelpers.TimeAgo(item.CreatedAt)</time>
+                        </a>
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+</div>

@@ -1,18 +1,17 @@
 using TeamNest.Models.Dtos;
 using TeamNest.Models.Entities;
+using TeamNest.Repositories.Generic;
 
 namespace TeamNest.Repositories;
 
 /// <summary>
-/// Every method is automatically limited to the signed-in user's organization,
-/// so one company can never see or change another company's projects.
+/// Project-specific queries. GetById, Add, Update, Delete and Count come from the generic Repository&lt;Project&gt;.
 /// </summary>
-public interface IProjectRepository
+public interface IProjectRepository : IRepository<Project>
 {
     Task<IEnumerable<ProjectListItem>> SearchAsync(string? term, ProjectStatus? status);
     Task<IEnumerable<ProjectListItem>> GetRecentAsync(int count);
-    Task<Project?> GetByIdAsync(int id);
-    Task<int> CreateAsync(Project project);
-    Task<bool> UpdateAsync(Project project);
-    Task<bool> SoftDeleteAsync(int id);
+
+    /// <summary>Used by the SignalR hub, where there's no normal HTTP request to read the tenant from.</summary>
+    Task<bool> ExistsInOrganizationAsync(int projectId, int organizationId);
 }

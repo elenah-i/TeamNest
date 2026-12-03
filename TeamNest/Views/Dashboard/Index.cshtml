@@ -21,16 +21,16 @@
 
 <div class="stats">
     <div class="stat">
-        <span class="stat-value">@Model.Stats.TotalProjects</span>
-        <span class="stat-label">Projects</span>
-    </div>
-    <div class="stat">
         <span class="stat-value">@Model.Stats.ActiveProjects</span>
-        <span class="stat-label">Active</span>
+        <span class="stat-label">Active projects</span>
     </div>
     <div class="stat">
-        <span class="stat-value">@Model.Stats.CompletedProjects</span>
-        <span class="stat-label">Completed</span>
+        <span class="stat-value">@Model.Stats.OpenTasks</span>
+        <span class="stat-label">Open tasks</span>
+    </div>
+    <div class="stat">
+        <span class="stat-value">@Model.Stats.DoneTasks</span>
+        <span class="stat-label">Tasks done</span>
     </div>
     <div class="stat">
         <span class="stat-value">@Model.Stats.MemberCount</span>
@@ -39,7 +39,12 @@
 </div>
 
 <div class="row g-4 mt-1">
-    <div class="col-xl-8">
+    <div class="col-xl-7">
+        @* ViewComponent with a parameter *@
+        <vc:my-tasks count="6"></vc:my-tasks>
+    </div>
+
+    <div class="col-xl-5">
         <section class="panel">
             <div class="panel-header">
                 <h2>Recent projects</h2>
@@ -67,10 +72,11 @@
                     @foreach (var project in Model.RecentProjects)
                     {
                         <li>
-                            <div>
-                                <div class="fw-semibold">@project.Name</div>
-                                <div class="text-soft small">
-                                    @(project.DueDate.HasValue ? $"Due {project.DueDate.Value:MMM d, yyyy}" : "No due date")
+                            <div class="min-w-0">
+                                <a class="fw-semibold d-block text-truncate project-link" asp-controller="Tasks" asp-action="Board" asp-route-id="@project.Id">@project.Name</a>
+                                <div class="progress-mini mt-1">
+                                    <div class="progress-mini-bar"><span style="width: @(project.ProgressPercent)%"></span></div>
+                                    <span class="small text-soft">@project.DoneCount/@project.TaskCount done</span>
                                 </div>
                             </div>
                             <project-status value="@project.Status" />
@@ -79,10 +85,8 @@
                 </ul>
             }
         </section>
-    </div>
 
-    <div class="col-xl-4">
-        <section class="panel">
+        <section class="panel mt-4">
             <h2>Invite your team</h2>
             <p class="text-soft small">Teammates choose "Join with a code" on the sign-up page and enter this code.</p>
             <div class="invite-box">
