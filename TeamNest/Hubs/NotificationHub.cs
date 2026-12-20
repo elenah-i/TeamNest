@@ -11,7 +11,8 @@ namespace TeamNest.Hubs;
 ///   - Board updates go to a group per project, which tabs join when they open that board.
 /// The browser side is in wwwroot/js/notifications.js and wwwroot/js/board.js.
 /// </summary>
-[Authorize]
+// Claim-based: only users with an OrganizationId claim (members of a workspace)
+[Authorize(Policy = AppPolicies.HasWorkspace)]
 public class NotificationHub : Hub
 {
     private readonly IProjectRepository _projects;

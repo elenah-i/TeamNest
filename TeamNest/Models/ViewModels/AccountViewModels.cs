@@ -83,3 +83,12 @@ public class RegisterViewModel : IValidatableObject
         }
     }
 }
+
+/// <summary>Form for a signed-in user with no workspace (e.g. after an Owner removed them).</summary>
+public class JoinWorkspaceViewModel
+{
+    [Required(ErrorMessage = "Enter the invite code you received.")]
+    [Remote(action: "CheckInviteCode", controller: "Account")]
+    [Display(Name = "Invite code")]
+    public string InviteCode { get; set; } = string.Empty;
+}

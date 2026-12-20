@@ -12,7 +12,8 @@ using TeamNest.Services;
 
 namespace TeamNest.Controllers;
 
-[Authorize]
+// Claim-based: only users with an OrganizationId claim (members of a workspace)
+[Authorize(Policy = AppPolicies.HasWorkspace)]
 public class TasksController : Controller
 {
     private readonly ITaskRepository _tasks;
@@ -263,8 +264,10 @@ public class TasksController : Controller
             return NotFound(new { message = "That task no longer exists. The board will refresh." });
         }
 
-        // Members may only move tasks assigned to them
-        if (!await CanManageAsync() && task.AssigneeId != _currentUser.UserId)
+        // Policy-based, resource-based check: TaskMoveAuthorizationHandler decides using this task
+        // (Owners and Admins can move any task; Members only tasks assigned to them)
+        var permission = await _authorization.AuthorizeAsync(User, task, AppPolicies.CanMoveTask);
+        if (!permission.Succeeded)
         {
             return StatusCode(StatusCodes.Status403Forbidden,
                 new { message = "You can only move tasks assigned to you." });

@@ -5,6 +5,8 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TeamNest", "TeamNest\TeamNest.csproj", "{C8703404-B3AB-45F8-8899-8286E4C1CF58}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TeamNest.Tests", "TeamNest.Tests\TeamNest.Tests.csproj", "{BA5670AA-5BCF-4398-B00B-A011A6B7842E}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -18,5 +20,9 @@ Global
 		{C8703404-B3AB-45F8-8899-8286E4C1CF58}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{C8703404-B3AB-45F8-8899-8286E4C1CF58}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{C8703404-B3AB-45F8-8899-8286E4C1CF58}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BA5670AA-5BCF-4398-B00B-A011A6B7842E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BA5670AA-5BCF-4398-B00B-A011A6B7842E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BA5670AA-5BCF-4398-B00B-A011A6B7842E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BA5670AA-5BCF-4398-B00B-A011A6B7842E}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

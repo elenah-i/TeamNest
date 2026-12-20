@@ -1,0 +1,101 @@
+@model AdminUsersViewModel
+@{
+    ViewData["Title"] = "Users";
+}
+
+<div class="page-header">
+    <div>
+        <h1>Users</h1>
+        <p class="text-soft mb-0">Lock an account to sign that person out and stop them logging in.</p>
+    </div>
+</div>
+
+<form method="get" class="filter-bar admin-search" role="search">
+    <div class="search-field">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <label for="term" class="visually-hidden">Search users</label>
+        <input type="search" id="term" name="term" value="@Model.Term" class="form-control" placeholder="Search by name, email or organization" />
+    </div>
+    <button type="submit" class="btn btn-nest">Search</button>
+</form>
+
+<section class="panel p-0">
+    @if (!Model.Users.Any())
+    {
+        <div class="empty-state">
+            <i class="bi bi-people"></i>
+            <p class="mb-0">No users match. Try a different search.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">Name</th>
+                        <th scope="col">Organization</th>
+                        <th scope="col">Role</th>
+                        <th scope="col">Joined</th>
+                        <th scope="col">Status</th>
+                        <th scope="col"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var user in Model.Users)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">@user.FullName</div>
+                                <div class="text-soft small">@user.Email</div>
+                            </td>
+                            <td>
+                                @if (user.OrganizationId.HasValue)
+                                {
+                                    <a class="project-link" asp-controller="Organizations" asp-action="Details" asp-route-id="@user.OrganizationId">@user.OrganizationName</a>
+                                }
+                                else
+                                {
+                                    <span class="text-soft">None</span>
+                                }
+                            </td>
+                            <td>@(user.IsSuperAdmin ? "Platform admin" : user.Role ?? "No role")</td>
+                            <td class="text-soft text-nowrap">@user.CreatedAt.ToString("MMM d, yyyy")</td>
+                            <td>
+                                @if (user.IsLocked)
+                                {
+                                    <span class="status status-suspended">Locked</span>
+                                }
+                                else
+                                {
+                                    <span class="status status-active">Active</span>
+                                }
+                            </td>
+                            <td class="text-end text-nowrap">
+                                @if (user.IsSuperAdmin || user.Id == Model.CurrentUserId)
+                                {
+                                    <span class="text-soft small">Protected</span>
+                                }
+                                else if (user.IsLocked)
+                                {
+                                    <form asp-action="Unlock" asp-route-id="@user.Id" method="post" class="d-inline">
+                                        <input type="hidden" name="term" value="@Model.Term" />
+                                        <button type="submit" class="btn btn-quiet btn-sm">Unlock</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <form asp-action="Lock" asp-route-id="@user.Id" method="post" class="d-inline"
+                                          data-confirm="Lock @user.FullName? They will be signed out and can't log in until you unlock them.">
+                                        <input type="hidden" name="term" value="@Model.Term" />
+                                        <button type="submit" class="btn btn-danger-quiet btn-sm">Lock</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

@@ -1,11 +1,13 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using TeamNest.Models;
 using TeamNest.Repositories;
 using TeamNest.Services;
 
 namespace TeamNest.Controllers;
 
-[Authorize]
+// Claim-based: only users with an OrganizationId claim (members of a workspace)
+[Authorize(Policy = AppPolicies.HasWorkspace)]
 public class NotificationsController : Controller
 {
     private readonly INotificationRepository _notifications;

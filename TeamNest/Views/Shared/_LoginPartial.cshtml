@@ -3,13 +3,24 @@
 @if (SignInManager.IsSignedIn(User))
 {
     <li class="nav-item ms-lg-2 mt-2 mt-lg-0">
-        <a class="btn btn-nest" asp-controller="Dashboard" asp-action="Index">Open workspace</a>
+        @if (User.IsInRole(AppRoles.SuperAdmin))
+        {
+            <a class="btn btn-nest" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Open admin portal</a>
+        }
+        else if (!User.HasClaim(c => c.Type == AppClaimTypes.OrganizationId))
+        {
+            <a class="btn btn-nest" asp-area="" asp-controller="Account" asp-action="Join">Join a workspace</a>
+        }
+        else
+        {
+            <a class="btn btn-nest" asp-area="" asp-controller="Dashboard" asp-action="Index">Open workspace</a>
+        }
     </li>
 }
 else
 {
-    <li class="nav-item"><a class="nav-link" asp-controller="Account" asp-action="Login">Log in</a></li>
+    <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Account" asp-action="Login">Log in</a></li>
     <li class="nav-item ms-lg-2 mt-2 mt-lg-0">
-        <a class="btn btn-nest" asp-controller="Account" asp-action="Register">Sign up free</a>
+        <a class="btn btn-nest" asp-area="" asp-controller="Account" asp-action="Register">Sign up free</a>
     </li>
 }

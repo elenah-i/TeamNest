@@ -1,0 +1,43 @@
+@model IEnumerable<AdminOrganizationRow>
+
+<div class="table-responsive">
+    <table class="table align-middle mb-0">
+        <thead>
+            <tr>
+                <th scope="col">Organization</th>
+                <th scope="col">Owner</th>
+                <th scope="col" class="text-end">Members</th>
+                <th scope="col" class="text-end">Projects</th>
+                <th scope="col" class="text-end">Tasks</th>
+                <th scope="col">Created</th>
+                <th scope="col">Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var org in Model)
+            {
+                <tr>
+                    <td><a class="fw-semibold project-link" asp-controller="Organizations" asp-action="Details" asp-route-id="@org.Id">@org.Name</a></td>
+                    <td>
+                        <div>@(org.OwnerName ?? "No owner")</div>
+                        <div class="text-soft small">@org.OwnerEmail</div>
+                    </td>
+                    <td class="text-end">@org.MemberCount</td>
+                    <td class="text-end">@org.ProjectCount</td>
+                    <td class="text-end">@org.TaskCount</td>
+                    <td class="text-soft text-nowrap">@org.CreatedAt.ToString("MMM d, yyyy")</td>
+                    <td>
+                        @if (org.IsSuspended)
+                        {
+                            <span class="status status-suspended">Suspended</span>
+                        }
+                        else
+                        {
+                            <span class="status status-active">Active</span>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

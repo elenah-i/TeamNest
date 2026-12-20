@@ -1,0 +1,18 @@
+@{
+    ViewData["Title"] = "Workspace suspended";
+}
+
+<h1>This workspace is suspended</h1>
+<p class="text-soft mb-4">
+    A TeamNest administrator has paused this workspace, so its projects and tasks can't be opened right now.
+    Your data is kept. Contact your workspace Owner or the site administrator to have it reactivated.
+</p>
+
+<form asp-action="Logout" method="post">
+    <button type="submit" class="btn btn-nest w-100 py-2">Log out</button>
+</form>
+
+@section SidePanel {
+    <h2>Nothing has been deleted.</h2>
+    <p>As soon as the workspace is reactivated, everyone can log in and pick up where they left off.</p>
+}

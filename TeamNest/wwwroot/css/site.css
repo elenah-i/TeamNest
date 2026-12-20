@@ -879,3 +879,81 @@ a:hover { color: var(--tn-green-dark); }
   .board-columns { grid-template-columns: repeat(4, 80vw); scroll-snap-type: x mandatory; }
   .board-column { scroll-snap-align: start; }
 }
+
+/* =========================================================
+   Final deliverable: Admin portal, member management
+   ========================================================= */
+
+/* ---------- Admin portal sidebar (navy in both themes) ---------- */
+.admin-sidebar {
+  --admin-bg: #1C2541;
+  --admin-ink: #E8ECF3;
+  --admin-soft: #A9B3C9;
+  --admin-line: rgba(255, 255, 255, 0.14);
+  /* !important: Bootstrap's .offcanvas-lg makes the background transparent on wide screens */
+  background-color: var(--admin-bg) !important;
+  border-right-color: var(--admin-bg);
+  color: var(--admin-ink);
+}
+@media (prefers-color-scheme: dark) {
+  .admin-sidebar { --admin-bg: #0C111C; border-right-color: var(--tn-line); }
+}
+.brand-on-dark, .brand-on-dark:hover { color: var(--admin-ink); }
+.admin-badge {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--admin-bg);
+  background: #F0B45A;
+  border-radius: 999px;
+  padding: 0.15rem 0.65rem;
+}
+.admin-nav a { color: var(--admin-soft); }
+.admin-nav a:hover { background: rgba(255, 255, 255, 0.08); color: var(--admin-ink); }
+.admin-nav a.active { background: rgba(255, 255, 255, 0.14); color: #FFFFFF; }
+.admin-signed-in { font-size: 0.85rem; color: var(--admin-soft); margin-bottom: 0.6rem; word-break: break-all; }
+.admin-signed-in strong { color: var(--admin-ink); font-weight: 600; }
+.btn-admin-quiet {
+  background: transparent;
+  color: var(--admin-ink);
+  border: 1px solid var(--admin-line);
+  font-weight: 600;
+  padding: 0.6rem 1.2rem;
+  border-radius: 10px;
+}
+.btn-admin-quiet:hover { border-color: var(--admin-soft); color: #FFFFFF; }
+
+.admin-stats .stat:first-child { border-top-color: #F0B45A; }
+.stat-note { font-size: 0.85rem; color: var(--tn-ink-soft); margin-top: 0.1rem; }
+
+.admin-search { grid-template-columns: minmax(0, 1fr) auto; }
+@media (max-width: 575.98px) {
+  .admin-search { grid-template-columns: 1fr; }
+}
+
+.detail-list { margin: 0 0 1rem; }
+.detail-list dt { font-size: 0.85rem; font-weight: 600; color: var(--tn-ink-soft); margin-top: 0.85rem; }
+.detail-list dt:first-child { margin-top: 0; }
+.detail-list dd { margin: 0.15rem 0 0; }
+.invite-code-sm { font-size: 1rem; }
+
+/* ---------- Status badges ---------- */
+.status-suspended { background: var(--tn-danger-tint); color: var(--tn-danger); }
+
+/* ---------- Danger button (suspend, lock) ---------- */
+.btn-danger-quiet {
+  background: transparent;
+  color: var(--tn-danger);
+  border: 1px solid var(--tn-danger);
+  font-weight: 600;
+  padding: 0.6rem 1.2rem;
+  border-radius: 10px;
+}
+.btn-danger-quiet:hover { background: var(--tn-danger-tint); color: var(--tn-danger); }
+.btn-danger-quiet.btn-sm, .btn-quiet.btn-sm { padding: 0.3rem 0.75rem; font-size: 0.875rem; border-radius: 8px; }
+
+/* ---------- Team page role picker ---------- */
+.role-select { width: auto; min-width: 7.5rem; padding-top: 0.3rem; padding-bottom: 0.3rem; border-radius: 8px; }

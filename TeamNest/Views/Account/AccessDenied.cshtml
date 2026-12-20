@@ -1,12 +1,29 @@
+@using System.Security.Claims
 @{
     ViewData["Title"] = "Access denied";
+    var isPlatformAdmin = User.IsInRole(AppRoles.SuperAdmin);
+    var hasWorkspace = User.HasClaim(c => c.Type == AppClaimTypes.OrganizationId);
 }
 
 <h1>You can't do that here</h1>
-<p class="text-soft mb-4">
-    Your role in this workspace doesn't include this action. Ask your organization's Owner if you need access.
-</p>
-<a class="btn btn-nest" asp-controller="Dashboard" asp-action="Index">Back to dashboard</a>
+
+@if (isPlatformAdmin)
+{
+    <p class="text-soft mb-4">Platform admin accounts don't belong to a workspace, so workspace pages aren't available to you.</p>
+    <a class="btn btn-nest" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Go to the Admin portal</a>
+}
+else if (!hasWorkspace)
+{
+    <p class="text-soft mb-4">Your account isn't part of a workspace yet. Join one with an invite code.</p>
+    <a class="btn btn-nest" asp-controller="Account" asp-action="Join">Join a workspace</a>
+}
+else
+{
+    <p class="text-soft mb-4">
+        Your role in this workspace doesn't include this action. Ask your organization's Owner if you need access.
+    </p>
+    <a class="btn btn-nest" asp-controller="Dashboard" asp-action="Index">Back to dashboard</a>
+}
 
 @section SidePanel {
     <h2>Roles keep your workspace tidy.</h2>

@@ -1,0 +1,67 @@
+@* ADMIN LAYOUT: Admin portal pages (Areas/Admin). Nested inside the shared _Layout. *@
+@{
+    Layout = "_Layout";
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+}
+
+@functions {
+    string ActiveClass(string? current, string controller) =>
+        string.Equals(current, controller, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+}
+
+<div class="app-shell">
+    <aside class="offcanvas-lg offcanvas-start app-sidebar admin-sidebar" tabindex="-1" id="adminSidebar" aria-labelledby="adminSidebarLabel">
+        <div class="offcanvas-header d-lg-none">
+            <span class="brand brand-on-dark" id="adminSidebarLabel">
+                <span class="brand-mark"><i class="bi bi-kanban"></i></span> TeamNest
+            </span>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" data-bs-target="#adminSidebar" aria-label="Close menu"></button>
+        </div>
+
+        <div class="app-sidebar-inner">
+            <a class="brand brand-on-dark d-none d-lg-inline-flex mb-2" asp-controller="Dashboard" asp-action="Index">
+                <span class="brand-mark"><i class="bi bi-kanban"></i></span> TeamNest
+            </a>
+            <span class="admin-badge mb-4"><i class="bi bi-shield-lock"></i> Admin portal</span>
+
+            <nav class="app-nav admin-nav" aria-label="Admin portal">
+                <a class="@ActiveClass(currentController, "Dashboard")" asp-controller="Dashboard" asp-action="Index">
+                    <i class="bi bi-speedometer2"></i> Overview
+                </a>
+                <a class="@ActiveClass(currentController, "Organizations")" asp-controller="Organizations" asp-action="Index">
+                    <i class="bi bi-buildings"></i> Organizations
+                </a>
+                <a class="@ActiveClass(currentController, "Users")" asp-controller="Users" asp-action="Index">
+                    <i class="bi bi-people"></i> Users
+                </a>
+            </nav>
+
+            <div class="mt-auto pt-4">
+                <p class="admin-signed-in">Signed in as<br /><strong>@User.Identity?.Name</strong></p>
+                <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
+                    <button type="submit" class="btn btn-admin-quiet w-100">
+                        <i class="bi bi-box-arrow-right"></i> Log out
+                    </button>
+                </form>
+            </div>
+        </div>
+    </aside>
+
+    <div class="app-main">
+        <header class="app-topbar d-lg-none">
+            <button class="btn btn-quiet" type="button" data-bs-toggle="offcanvas" data-bs-target="#adminSidebar"
+                    aria-controls="adminSidebar" aria-label="Open menu">
+                <i class="bi bi-list"></i>
+            </button>
+            <span class="brand"><span class="brand-mark"><i class="bi bi-kanban"></i></span> Admin portal</span>
+        </header>
+
+        <main class="app-content">
+            @RenderBody()
+        </main>
+    </div>
+</div>
+
+@section Scripts {
+    @await RenderSectionAsync("Scripts", required: false)
+}

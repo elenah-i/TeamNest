@@ -23,6 +23,8 @@ public class TeamViewModel
     public string OrganizationName { get; set; } = string.Empty;
     public string InviteCode { get; set; } = string.Empty;
     public IEnumerable<TeamMemberDto> Members { get; set; } = Enumerable.Empty<TeamMemberDto>();
+    public string CurrentUserId { get; set; } = string.Empty;
+    public bool IsOwner { get; set; }
 }
 
 /// <summary>Model for the sidebar ViewComponent.</summary>

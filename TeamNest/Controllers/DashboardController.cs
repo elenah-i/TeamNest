@@ -1,12 +1,14 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using TeamNest.Models;
 using TeamNest.Models.ViewModels;
 using TeamNest.Repositories;
 using TeamNest.Services;
 
 namespace TeamNest.Controllers;
 
-[Authorize] // only signed-in users
+// Claim-based: only users with an OrganizationId claim (members of a workspace)
+[Authorize(Policy = AppPolicies.HasWorkspace)]
 public class DashboardController : Controller
 {
     private readonly IWorkspaceCache _cache;

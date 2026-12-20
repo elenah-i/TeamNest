@@ -53,5 +53,6 @@ public class CurrentUserService : ICurrentUserService
     public string Role =>
         AppRoles.All.FirstOrDefault(role => User.IsInRole(role)) ?? AppRoles.Member;
 
+
     public bool IsInRole(string role) => User.IsInRole(role);
 }

@@ -20,4 +20,9 @@
     </PackageReference>
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Lets the test project read the SQL that Repository<T> generates (internal fields) -->
+    <InternalsVisibleTo Include="TeamNest.Tests" />
+  </ItemGroup>
+
 </Project>

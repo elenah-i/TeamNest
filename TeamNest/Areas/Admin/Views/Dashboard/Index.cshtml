@@ -1,0 +1,51 @@
+@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Admin overview";
+}
+
+<div class="page-header">
+    <div>
+        <h1>Platform overview</h1>
+        <p class="text-soft mb-0">Every organization on TeamNest. Totals refresh every minute.</p>
+    </div>
+</div>
+
+<div class="stats admin-stats">
+    <div class="stat">
+        <span class="stat-value">@Model.Stats.Organizations</span>
+        <span class="stat-label">Organizations</span>
+        <span class="stat-note">@Model.Stats.SuspendedOrganizations suspended</span>
+    </div>
+    <div class="stat">
+        <span class="stat-value">@Model.Stats.Users</span>
+        <span class="stat-label">Users</span>
+        <span class="stat-note">+@Model.Stats.NewUsersLast7Days in the last 7 days</span>
+    </div>
+    <div class="stat">
+        <span class="stat-value">@Model.Stats.Projects</span>
+        <span class="stat-label">Projects</span>
+    </div>
+    <div class="stat">
+        <span class="stat-value">@Model.Stats.Tasks</span>
+        <span class="stat-label">Tasks</span>
+        <span class="stat-note">@Model.CompletionPercent% done</span>
+    </div>
+</div>
+
+<section class="panel p-0 mt-4">
+    <div class="panel-header px-4 pt-4">
+        <h2>Newest organizations</h2>
+        <a asp-controller="Organizations" asp-action="Index">See all</a>
+    </div>
+    @if (!Model.RecentOrganizations.Any())
+    {
+        <div class="empty-state">
+            <i class="bi bi-buildings"></i>
+            <p class="mb-0">No organizations yet. They appear here when someone signs up.</p>
+        </div>
+    }
+    else
+    {
+        <partial name="_OrganizationTable" model="Model.RecentOrganizations" />
+    }
+</section>

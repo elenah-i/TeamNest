@@ -45,7 +45,7 @@ Both can be free for a student project. Do the parts in order.
 
 ## Part 3: Create the tables in Azure
 
-You already have migrations from Deliverables 3 and 4, so EF Core can build the same tables in Azure.
+You already have migrations from every deliverable (including `AddAdminPortal`), so EF Core can build the same tables in Azure.
 
 1. Open TeamNest in Visual Studio, then **Tools → NuGet Package Manager → Package Manager Console**.
 2. Run this, pasting your Azure connection string between the quotes:
@@ -83,6 +83,16 @@ If it says your IP address isn't allowed, go back to the SQL server in the porta
    - **Type**: `SQLAzure`
 3. Click **Apply**, then **Apply** again at the bottom, and **Confirm**.
 
+**Platform admin account** (for the Admin portal). Add these on the **App settings** tab, before the site runs for the first time,
+so the admin password on Azure isn't the one in GitHub:
+
+| Name | Value |
+| --- | --- |
+| `SeedAdmin__Email` | the admin email you want, e.g. `admin@teamnest.local` |
+| `SeedAdmin__Password` | a new password, at least 8 characters with a number |
+
+The double underscore `__` means "inside the SeedAdmin section". The account is created once, at the first start.
+
 **Web sockets** (for SignalR live updates):
 
 1. Open **Settings → Configuration**, then **General settings**.
@@ -113,6 +123,7 @@ If it says your IP address isn't allowed, go back to the SQL server in the porta
 2. Sign up, create a project and some tasks.
 3. To test SignalR, sign up a second user in another browser (or a private window) with your invite code,
    assign them a task, and watch the notification arrive.
+4. Log out and log in with the `SeedAdmin__Email` account: you land in the Admin portal at `/Admin`.
 
 ---
 
@@ -128,6 +139,8 @@ If it says your IP address isn't allowed, go back to the SQL server in the porta
 | "Cannot open server" or "Login failed" in the log | Database firewall or password | Part 2 step 3 (Allow Azure services = Yes) and the password in the string |
 | Notifications only arrive after refreshing | Web sockets are off | Part 5, Web sockets = On (SignalR still works without them, just slower) |
 | Old version still showing | Upload didn't replace files | Repeat Part 6 and wait for the unzip to finish |
+| "RequestDisallowedByAzure" when creating something | Student subscriptions only allow certain regions | Pick another region (the error lists the allowed ones) and use it for both the database and the web app |
+| Admin login fails on Azure | The admin account was created before you added the settings | It's made only once; in Azure SQL, delete that user from `AspNetUsers` and restart the app, or use the password from `appsettings.json` |
 
 ## Updating the site later
 

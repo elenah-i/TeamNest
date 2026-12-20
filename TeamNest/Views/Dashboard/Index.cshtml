@@ -3,6 +3,7 @@
 @{
     ViewData["Title"] = "Dashboard";
     var canManage = (await AuthorizationService.AuthorizeAsync(User, AppPolicies.CanManageProjects)).Succeeded;
+    var canInvite = (await AuthorizationService.AuthorizeAsync(User, AppPolicies.CanInviteMembers)).Succeeded;
     var firstName = Model.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? Model.FullName;
 }
 
@@ -86,16 +87,19 @@
             }
         </section>
 
-        <section class="panel mt-4">
-            <h2>Invite your team</h2>
-            <p class="text-soft small">Teammates choose "Join with a code" on the sign-up page and enter this code.</p>
-            <div class="invite-box">
-                <code class="invite-code" id="dashboardInviteCode">@Model.InviteCode</code>
-                <button type="button" class="btn btn-quiet btn-sm" data-copy-target="#dashboardInviteCode">
-                    <i class="bi bi-clipboard"></i> Copy
-                </button>
-            </div>
-            <a class="d-inline-block mt-3 small" asp-controller="Team" asp-action="Index">Manage team</a>
-        </section>
+        @if (canInvite)
+        {
+            <section class="panel mt-4">
+                <h2>Invite your team</h2>
+                <p class="text-soft small">Teammates choose "Join with a code" on the sign-up page and enter this code.</p>
+                <div class="invite-box">
+                    <code class="invite-code" id="dashboardInviteCode">@Model.InviteCode</code>
+                    <button type="button" class="btn btn-quiet btn-sm" data-copy-target="#dashboardInviteCode">
+                        <i class="bi bi-clipboard"></i> Copy
+                    </button>
+                </div>
+                <a class="d-inline-block mt-3 small" asp-controller="Team" asp-action="Index">Manage team</a>
+            </section>
+        }
     </div>
 </div>

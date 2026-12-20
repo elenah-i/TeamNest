@@ -40,7 +40,7 @@ public class AccountController : Controller
     {
         if (User.Identity?.IsAuthenticated == true)
         {
-            return RedirectToAction("Index", "Dashboard");
+            return RedirectToHome(User);
         }
 
         return View(new LoginViewModel { ReturnUrl = returnUrl });
@@ -65,18 +65,22 @@ public class AccountController : Controller
             // Start with an empty session so nothing from a previous user on this browser carries over
             HttpContext.Session.Clear();
 
+            // The cookie was just created, so build the principal to decide where this user goes
+            var signedInUser = await _userManager.FindByEmailAsync(model.Email);
+            var principal = await _signInManager.CreateUserPrincipalAsync(signedInUser!);
+
             // Only redirect to pages on our own site (prevents "open redirect" attacks)
-            if (!string.IsNullOrEmpty(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
+            if (!string.IsNullOrEmpty(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl) && signedInUser!.OrganizationId.HasValue)
             {
                 return LocalRedirect(model.ReturnUrl);
             }
 
-            return RedirectToAction("Index", "Dashboard");
+            return RedirectToHome(principal);
         }
 
         if (result.IsLockedOut)
         {
-            ModelState.AddModelError(string.Empty, "Too many failed attempts. Try again in 10 minutes.");
+            ModelState.AddModelError(string.Empty, "This account is locked. Try again later or contact the site administrator.");
             return View(model);
         }
 
@@ -91,7 +95,7 @@ public class AccountController : Controller
     {
         if (User.Identity?.IsAuthenticated == true)
         {
-            return RedirectToAction("Index", "Dashboard");
+            return RedirectToHome(User);
         }
 
         return View(new RegisterViewModel());
@@ -115,6 +119,12 @@ public class AccountController : Controller
             if (organization is null)
             {
                 ModelState.AddModelError(nameof(model.InviteCode), "No organization uses this code. Check it and try again.");
+                return View(model);
+            }
+
+            if (organization.IsSuspended)
+            {
+                ModelState.AddModelError(nameof(model.InviteCode), "This workspace is suspended and can't take new members.");
                 return View(model);
             }
 
@@ -183,8 +193,97 @@ public class AccountController : Controller
             return Json(true); // the "required" rule handles empty values
         }
 
-        var exists = await _organizations.InviteCodeExistsAsync(InviteCodeGenerator.Normalize(inviteCode));
-        return Json(exists ? true : "No organization uses this code. Check it and try again.");
+        var organization = await _organizations.GetByInviteCodeAsync(inviteCode);
+        if (organization is null)
+        {
+            return Json("No organization uses this code. Check it and try again.");
+        }
+
+        return Json(organization.IsSuspended ? "This workspace is suspended and can't take new members." : true);
+    }
+
+    // ---------------- Join a workspace (signed in, but no organization) ----------------
+    // Happens to someone an Owner removed from their workspace.
+
+    [HttpGet]
+    [Authorize]
+    public IActionResult Join()
+    {
+        if (User.HasClaim(c => c.Type == AppClaimTypes.OrganizationId) || User.IsInRole(AppRoles.SuperAdmin))
+        {
+            return RedirectToHome(User);
+        }
+
+        return View(new JoinWorkspaceViewModel());
+    }
+
+    [HttpPost]
+    [Authorize]
+    public async Task<IActionResult> Join(JoinWorkspaceViewModel model)
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user is null)
+        {
+            return RedirectToAction(nameof(Login));
+        }
+
+        if (user.OrganizationId.HasValue || User.IsInRole(AppRoles.SuperAdmin))
+        {
+            return RedirectToHome(User);
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        var organization = await _organizations.GetByInviteCodeAsync(model.InviteCode);
+        if (organization is null || organization.IsSuspended)
+        {
+            ModelState.AddModelError(nameof(model.InviteCode),
+                organization is null ? "No organization uses this code. Check it and try again." : "This workspace is suspended and can't take new members.");
+            return View(model);
+        }
+
+        user.OrganizationId = organization.Id;
+        await _userManager.UpdateAsync(user);
+        await _userManager.AddToRoleAsync(user, AppRoles.Member);
+
+        // Rebuild the login cookie right away so it gets the new OrganizationId and role claims
+        await _signInManager.RefreshSignInAsync(user);
+        HttpContext.Session.Clear();
+
+        _cache.RemoveMembers(organization.Id);
+        _cache.RemoveStats(organization.Id);
+
+        TempData["Toast"] = $"You've joined {organization.Name}.";
+        return RedirectToAction("Index", "Dashboard");
+    }
+
+    // ---------------- Suspended workspace ----------------
+
+    // SuspendedWorkspaceMiddleware sends members of a suspended workspace here
+    [HttpGet]
+    [Authorize]
+    public IActionResult Suspended()
+    {
+        return View();
+    }
+
+    /// <summary>Where a signed-in user belongs: Admin portal, join page, or their dashboard.</summary>
+    private IActionResult RedirectToHome(System.Security.Claims.ClaimsPrincipal principal)
+    {
+        if (principal.IsInRole(AppRoles.SuperAdmin))
+        {
+            return RedirectToAction("Index", "Dashboard", new { area = "Admin" });
+        }
+
+        if (!principal.HasClaim(c => c.Type == AppClaimTypes.OrganizationId))
+        {
+            return RedirectToAction(nameof(Join));
+        }
+
+        return RedirectToAction("Index", "Dashboard", new { area = "" });
     }
 
     // ---------------- Logout & access denied ----------------

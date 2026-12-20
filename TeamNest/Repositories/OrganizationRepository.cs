@@ -1,6 +1,7 @@
 using Dapper;
 using TeamNest.Data;
 using TeamNest.Helpers;
+using TeamNest.Models;
 using TeamNest.Models.Dtos;
 using TeamNest.Models.Entities;
 using TeamNest.Repositories.Generic;
@@ -24,7 +25,7 @@ public class OrganizationRepository : Repository<Organization>, IOrganizationRep
 
     public async Task<Organization?> GetByInviteCodeAsync(string inviteCode)
     {
-        const string sql = "SELECT Id, Name, InviteCode, CreatedAt FROM Organizations WHERE InviteCode = @InviteCode;";
+        const string sql = "SELECT Id, Name, InviteCode, CreatedAt, IsSuspended FROM Organizations WHERE InviteCode = @InviteCode;";
 
         using var connection = Db.CreateConnection();
         return await connection.QuerySingleOrDefaultAsync<Organization>(
@@ -65,8 +66,14 @@ public class OrganizationRepository : Repository<Organization>, IOrganizationRep
 
     public async Task<IEnumerable<TeamMemberDto>> GetMembersAsync(int organizationId)
     {
+        // Joins our custom AspNetUsers columns with the Identity role and claim tables.
+        // CanInvite = the member has the "invite_members" permission claim in AspNetUserClaims.
         const string sql = @"
-            SELECT u.Id, u.FullName, u.Email, u.CreatedAt AS JoinedAt, r.Name AS Role
+            SELECT u.Id, u.FullName, u.Email, u.CreatedAt AS JoinedAt, r.Name AS Role,
+                   CAST(CASE WHEN EXISTS (
+                        SELECT 1 FROM AspNetUserClaims c
+                        WHERE c.UserId = u.Id AND c.ClaimType = @ClaimType AND c.ClaimValue = @ClaimValue)
+                   THEN 1 ELSE 0 END AS bit) AS CanInvite
             FROM AspNetUsers u
             LEFT JOIN AspNetUserRoles ur ON ur.UserId = u.Id
             LEFT JOIN AspNetRoles r ON r.Id = ur.RoleId
@@ -74,7 +81,12 @@ public class OrganizationRepository : Repository<Organization>, IOrganizationRep
             ORDER BY CASE r.Name WHEN 'Owner' THEN 0 WHEN 'Admin' THEN 1 ELSE 2 END, u.FullName;";
 
         using var connection = Db.CreateConnection();
-        return await connection.QueryAsync<TeamMemberDto>(sql, new { OrganizationId = organizationId });
+        return await connection.QueryAsync<TeamMemberDto>(sql, new
+        {
+            OrganizationId = organizationId,
+            ClaimType = AppClaimTypes.Permission,
+            ClaimValue = AppPermissions.InviteMembers
+        });
     }
 
     public async Task<WorkspaceStats> GetStatsAsync(int organizationId)

@@ -1,0 +1,34 @@
+@model AdminOrganizationsViewModel
+@{
+    ViewData["Title"] = "Organizations";
+}
+
+<div class="page-header">
+    <div>
+        <h1>Organizations</h1>
+        <p class="text-soft mb-0">@Model.Organizations.Count() @(Model.Organizations.Count() == 1 ? "organization" : "organizations")@(string.IsNullOrWhiteSpace(Model.Term) ? "" : $" matching \"{Model.Term}\"").</p>
+    </div>
+</div>
+
+<form method="get" class="filter-bar admin-search" role="search">
+    <div class="search-field">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <label for="term" class="visually-hidden">Search organizations</label>
+        <input type="search" id="term" name="term" value="@Model.Term" class="form-control" placeholder="Search by name or owner email" />
+    </div>
+    <button type="submit" class="btn btn-nest">Search</button>
+</form>
+
+<section class="panel p-0">
+    @if (!Model.Organizations.Any())
+    {
+        <div class="empty-state">
+            <i class="bi bi-buildings"></i>
+            <p class="mb-0">No organizations match. Try a different search.</p>
+        </div>
+    }
+    else
+    {
+        <partial name="_OrganizationTable" model="Model.Organizations" />
+    }
+</section>

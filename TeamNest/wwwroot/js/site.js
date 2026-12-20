@@ -80,6 +80,14 @@ window.TeamNest = (() => {
     }
   });
 
+  // Forms with data-confirm="..." ask before submitting (used by the Admin portal)
+  document.addEventListener('submit', (event) => {
+    const message = event.target.dataset?.confirm;
+    if (message && !confirm(message)) {
+      event.preventDefault();
+    }
+  });
+
   // Clear a field's error as soon as the user fixes it, instead of waiting until they leave the field.
   // Without this, an error disappearing on blur can shift the Submit button away from the cursor mid-click.
   ['input', 'change'].forEach((type) => {

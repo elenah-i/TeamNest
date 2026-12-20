@@ -15,6 +15,9 @@ public interface ITaskRepository : IRepository<TaskItem>
 
     /// <summary>Moves a card to a column and saves the new order of that column.</summary>
     Task<bool> MoveAsync(int taskId, int projectId, TaskItemStatus status, IReadOnlyList<int> orderedIds);
+
+    /// <summary>Clears the assignee on every task of this organization assigned to the user (used when they're removed).</summary>
+    Task<int> UnassignUserAsync(string userId);
 }
 
 public class TaskRepository : Repository<TaskItem>, ITaskRepository
@@ -112,5 +115,15 @@ public class TaskRepository : Repository<TaskItem>, ITaskRepository
 
         transaction.Commit();
         return true;
+    }
+
+    public async Task<int> UnassignUserAsync(string userId)
+    {
+        const string sql = @"
+            UPDATE Tasks SET AssigneeId = NULL, UpdatedAt = SYSUTCDATETIME()
+            WHERE AssigneeId = @UserId AND OrganizationId = @TenantId AND IsDeleted = 0;";
+
+        using var connection = Db.CreateConnection();
+        return await connection.ExecuteAsync(sql, CreateParameters(new { UserId = userId }));
     }
 }

@@ -20,5 +20,9 @@ public class Organization : IEntity
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
+    // Set by a platform admin in the Admin portal. Suspended workspaces can't be used or joined.
+    // (Stored as "IsSuspended", not "IsActive", so existing rows default to false = active.)
+    public bool IsSuspended { get; set; }
+
     public ICollection<Project> Projects { get; set; } = new List<Project>();
 }

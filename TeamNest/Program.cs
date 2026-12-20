@@ -1,9 +1,12 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using TeamNest.Authorization;
 using TeamNest.Data;
 using TeamNest.Hubs;
 using TeamNest.Identity;
+using TeamNest.Middleware;
 using TeamNest.Models;
 using TeamNest.Models.Entities;
 using TeamNest.Repositories;
@@ -54,17 +57,40 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.SlidingExpiration = true;
 });
 
+// Every minute, Identity re-checks the login cookie against the database and rebuilds its claims.
+// So a role or permission change reaches the user within a minute, and a locked or removed user
+// (whose security stamp we change) is signed out within a minute.
+builder.Services.Configure<SecurityStampValidatorOptions>(options =>
+    options.ValidationInterval = TimeSpan.FromMinutes(1));
+
 // ---------------------------------------------------------------
-// 3. Authorization policies (who can do what)
+// 3. Authorization: role-based, claim-based and policy-based
 // ---------------------------------------------------------------
 builder.Services.AddAuthorization(options =>
 {
+    // Role-based policies (a policy that only checks roles)
     options.AddPolicy(AppPolicies.CanManageProjects,
         policy => policy.RequireRole(AppRoles.Owner, AppRoles.Admin));
 
     options.AddPolicy(AppPolicies.OwnerOnly,
         policy => policy.RequireRole(AppRoles.Owner));
+
+    // Claim-based: the user must have an OrganizationId claim (platform admins don't)
+    options.AddPolicy(AppPolicies.HasWorkspace,
+        policy => policy.RequireAuthenticatedUser()
+                        .RequireClaim(AppClaimTypes.OrganizationId));
+
+    // Claim + role: Owners, or anyone the Owner gave the "invite_members" permission claim
+    options.AddPolicy(AppPolicies.CanInviteMembers,
+        policy => policy.RequireAssertion(context =>
+            context.User.IsInRole(AppRoles.Owner)
+            || context.User.HasClaim(AppClaimTypes.Permission, AppPermissions.InviteMembers)));
+
+    // Custom requirement checked by TaskMoveAuthorizationHandler (needs the task as a "resource")
+    options.AddPolicy(AppPolicies.CanMoveTask,
+        policy => policy.AddRequirements(new TaskMoveRequirement()));
 });
+builder.Services.AddSingleton<IAuthorizationHandler, TaskMoveAuthorizationHandler>();
 
 // AJAX requests send the anti-forgery token in this header
 builder.Services.AddAntiforgery(options => options.HeaderName = "RequestVerificationToken");
@@ -84,6 +110,9 @@ builder.Services.AddScoped<IOrganizationRepository, OrganizationRepository>();
 builder.Services.AddScoped<IProjectRepository, ProjectRepository>();
 builder.Services.AddScoped<ITaskRepository, TaskRepository>();
 builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
+
+// Platform-wide queries for the Admin portal (not tenant-filtered)
+builder.Services.AddScoped<IAdminRepository, AdminRepository>();
 
 // ---------------------------------------------------------------
 // 5. In-memory cache, Session and SignalR
@@ -113,12 +142,16 @@ builder.Services.AddControllersWithViews(options =>
 
 var app = builder.Build();
 
-// Create the Owner / Admin / Member roles if they don't exist yet
+// Create the roles and the platform admin account if they don't exist yet
 await DbSeeder.SeedRolesAsync(app.Services);
+await DbSeeder.SeedSuperAdminAsync(app.Services, app.Configuration);
 
 // ---------------------------------------------------------------
 // 6. HTTP request pipeline (middleware order matters!)
 // ---------------------------------------------------------------
+app.UseRequestTiming();      // custom: first, so it times everything below it
+app.UseSecurityHeaders();    // custom: security headers on every response, error pages included
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
@@ -132,9 +165,15 @@ app.UseStaticFiles();
 app.UseRouting();
 
 app.UseAuthentication();
+app.UseSuspendedWorkspaceCheck();   // custom: needs the signed-in user, so it comes after authentication
 app.UseAuthorization();
 
 app.UseSession();   // after routing and auth, before the endpoints that use HttpContext.Session
+
+// Admin portal: /Admin/{controller}/{action} goes to the controllers in Areas/Admin
+app.MapControllerRoute(
+    name: "areas",
+    pattern: "{area:exists}/{controller=Dashboard}/{action=Index}/{id?}");
 
 app.MapControllerRoute(
     name: "default",

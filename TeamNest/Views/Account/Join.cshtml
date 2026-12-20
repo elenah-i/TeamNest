@@ -1,0 +1,32 @@
+@model JoinWorkspaceViewModel
+@{
+    ViewData["Title"] = "Join a workspace";
+}
+
+<h1>Join a workspace</h1>
+<p class="text-soft mb-4">Your account isn't part of a workspace right now. Enter an invite code from the workspace's Owner to join it.</p>
+
+<form asp-action="Join" method="post">
+    <div asp-validation-summary="ModelOnly" class="form-alert" role="alert"></div>
+
+    <div class="mb-4">
+        <label asp-for="InviteCode" class="form-label"></label>
+        <input asp-for="InviteCode" class="form-control text-uppercase" placeholder="e.g. K7MX-Q4TP" autocomplete="off" />
+        <span asp-validation-for="InviteCode" class="field-error"></span>
+    </div>
+
+    <button type="submit" class="btn btn-nest w-100 py-2">Join workspace</button>
+</form>
+
+<form asp-action="Logout" method="post" class="text-center mt-4">
+    <button type="submit" class="btn btn-link text-soft">Log out</button>
+</form>
+
+@section SidePanel {
+    <h2>One code and you're in.</h2>
+    <p>You'll join as a Member. The Owner can give you more access from the Team page.</p>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

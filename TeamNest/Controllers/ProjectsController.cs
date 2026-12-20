@@ -8,7 +8,8 @@ using TeamNest.Services;
 
 namespace TeamNest.Controllers;
 
-[Authorize]
+// Claim-based: only users with an OrganizationId claim (members of a workspace)
+[Authorize(Policy = AppPolicies.HasWorkspace)]
 public class ProjectsController : Controller
 {
     private readonly IProjectRepository _projects;
